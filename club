@@ -1,0 +1,11 @@
+#!/bin/sh
+# Resolve config, character templates and data from this project, even from ~.
+set -eu
+SSAI_PROJECT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+SSAI_NODE="$SSAI_PROJECT_DIR/node_modules/node/bin/node"
+if [ ! -x "$SSAI_NODE" ]; then
+  printf '项目运行依赖尚未安装。请先执行：\n  cd "%s" && npm ci\n' "$SSAI_PROJECT_DIR" >&2
+  exit 1
+fi
+cd "$SSAI_PROJECT_DIR"
+exec "$SSAI_NODE" --disable-warning=ExperimentalWarning "$SSAI_PROJECT_DIR/bin/club.ts" "$@"

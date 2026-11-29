@@ -1,0 +1,22 @@
+.ssai/
+.env
+.env.*
+!.env.example
+node_modules/
+coverage/
+*.log
+.DS_Store
+# Local review bundles, browser capture cache and reproducible offline trial runs.
+/.local-archive/
+/.playwright-cli/
+/tmp/mini-sheh-*/dry/
+/tmp/mini-sheh-*/dry-main/
+/tmp/mini-sheh-*/dry-repair/
+# 私有模型审查报告含完整角色上下文和对话。
+/outputs/*-model-review/
+
+/output/
+/outputs/
+/tmp/
+/docs/*-verification.json
+/docs/claude-session.json

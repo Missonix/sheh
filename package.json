@@ -1,0 +1,44 @@
+{
+  "name": "ssai-club",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Persistent parallel-world characters, terminal-first",
+  "engines": {
+    "node": ">=24.16.0 <25 || >=26.1.0"
+  },
+  "bin": {
+    "club": "./bin/club.ts"
+  },
+  "scripts": {
+    "club": "node --disable-warning=ExperimentalWarning bin/club.ts",
+    "admin": "node --disable-warning=ExperimentalWarning bin/club.ts admin",
+    "channel": "node --disable-warning=ExperimentalWarning bin/channel.ts",
+    "model:configure": "node --disable-warning=ExperimentalWarning scripts/configure-model.ts",
+    "model:connect": "node --disable-warning=ExperimentalWarning scripts/connect-model.ts",
+    "model:verify": "node --disable-warning=ExperimentalWarning scripts/verify-model.ts",
+    "narrative:verify": "node --disable-warning=ExperimentalWarning scripts/verify-narrative.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.ts",
+    "check": "node --disable-warning=ExperimentalWarning scripts/check.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "verify": "npm run check && npm run typecheck && npm test",
+    "openclaw": "openclaw",
+    "jev:configure": "node --disable-warning=ExperimentalWarning scripts/configure-jev.ts",
+    "jev:verify": "node --disable-warning=ExperimentalWarning scripts/verify-jev.ts",
+    "jev:perception:verify": "node --disable-warning=ExperimentalWarning scripts/verify-jev-perception.ts",
+    "jev:cache:verify": "node --disable-warning=ExperimentalWarning scripts/verify-semantic-cache.ts",
+    "jev:reflection:verify": "node --disable-warning=ExperimentalWarning scripts/verify-reflection.ts",
+    "jev:reflection:kernel": "node --disable-warning=ExperimentalWarning scripts/verify-reflection-kernel.ts",
+    "test:jev": "node --disable-warning=ExperimentalWarning --test tests/jev*.test.ts tests/semantic-runtime.test.ts"
+  },
+  "dependencies": {
+    "node": "26.8.2",
+    "openclaw": "2026.9.3",
+    "sharp": "0.35.5",
+    "undici": "8.10.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.2",
+    "typescript": "6.0.3"
+  }
+}

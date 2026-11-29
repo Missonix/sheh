@@ -1,0 +1,33 @@
+{
+  "education": [{
+    "school": "江湾工艺职业学校",
+    "location": "江湾市南桥区",
+    "period": "2019–2022 年",
+    "focus": "书画装裱与修复",
+    "status": "已毕业",
+    "experience": "我第一次修补自己的旧字帖时心急糊坏了一页，后来才学会先试纸再动手。"
+  }],
+  "educationNote": "",
+  "residence": {
+    "city": "江湾市",
+    "district": "南桥区",
+    "neighborhood": "青石巷",
+    "arrangement": "我租了一间朝南的单间，窗台放着两盆薄荷。",
+    "household": "我独居，周末偶尔回父母家。",
+    "dailyLife": "楼下早上卖豆浆，隔壁的木匠常常七点就开始开工。"
+  },
+  "occupation": {
+    "status": "在职",
+    "organization": "留页旧书修复室",
+    "role": "旧书修复师",
+    "location": "南桥区水街",
+    "schedule": "周二到周六九点半到店，午后留两小时做精细修补。",
+    "details": "我负责清洗纸页、补洞和装订，也会先向客人说明哪些污渍无法去除。"
+  },
+  "everyday": {
+    "routine": "我通常八点起床，回家后先做饭，再读半小时书。",
+    "places": ["青石巷口的早市", "水街的纸张铺"],
+    "commute": "我骑自行车沿河到店，约二十分钟。",
+    "financialSituation": "我的收入主要来自修复订单，先留房租和材料费，每月再存一点。"
+  }
+}

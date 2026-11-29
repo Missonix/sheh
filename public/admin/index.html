@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0c0b0a">
+  <title>剧情总账 · 平行世界</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./character-layout.css">
+  <link rel="stylesheet" href="./memory-layout.css">
+  <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./settings.css">
+  <link rel="stylesheet" href="./profile.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="工作台导航">
+      <a class="brand" href="#trace"><span class="brand-mark" aria-hidden="true">观</span><strong>角色观测台</strong></a>
+      <label class="sidebar-label" for="instance-select">当前角色</label>
+      <div class="instance-control"><span id="instance-avatar" class="avatar">林</span><select id="instance-select" aria-label="选择角色"><option>加载中…</option></select></div>
+      <div id="instance-context" class="instance-context">读取角色状态</div>
+      <nav id="navigation" class="navigation" aria-label="主要导航">
+        <div class="role-navigation" role="group" aria-label="当前角色">
+          <button type="button" data-page="character"><span class="nav-title">当前角色情况</span><span class="nav-hint">状态 · 情绪 · 关系 · 打算</span></button>
+          <button type="button" data-page="trace" aria-current="page"><span class="nav-title">剧情总账</span><span class="nav-hint">完整轨迹与小说</span></button>
+          <button type="button" data-page="profile"><span class="nav-title">角色档案</span><span class="nav-hint">人物 · 形象 · 生活背景</span></button>
+          <button type="button" data-page="memories"><span class="nav-title">角色记忆</span><span class="nav-hint">内容 · 整理 · 变化</span></button>
+          <button type="button" data-page="diagnostics"><span class="nav-title">运行诊断<span id="issue-count" class="issue-count" hidden></span></span><span class="nav-hint">调用 · 任务 · 恢复</span></button>
+        </div>
+        <div class="nav-divider"></div>
+        <button type="button" data-page="roles"><span class="nav-title">角色列表</span><span class="nav-hint">所有角色 · 启用与暂停</span></button>
+        <button type="button" data-page="studio"><span class="nav-title">角色创作</span><span class="nav-hint">人物 · 形象 · 关系起点</span></button>
+        <div class="navigation-footer">
+          <button type="button" data-page="settings"><span class="nav-title">设置</span><span class="nav-hint">模型 · 工具 · 渠道</span></button>
+        </div>
+      </nav>
+      <div class="sidebar-bottom"><div>平行世界 · 本地工作台</div><p>独立的生活、关系与记忆。</p><span class="privacy-note">AI 虚构角色 · 私人运行记录</span></div>
+    </aside>
+    <main id="main" class="main" tabindex="-1">
+      <div id="connection-error" class="banner error-banner" role="status" hidden></div>
+      <div id="action-notice" class="banner notice-banner" role="status" hidden></div>
+      <section id="content-panel" class="content-panel" aria-label="剧情总账"><div class="loading-state"><div class="skeleton"></div><p>正在读取角色记录…</p></div></section>
+    </main>
+  </div>
+</body>
+</html>

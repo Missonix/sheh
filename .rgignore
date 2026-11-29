@@ -1,0 +1,10 @@
+# 默认代码搜索不扫依赖、真实角色数据和历史验收；可对指定目录用 rg --no-ignore。
+/node_modules/
+/.ssai/
+/.env
+/.local-archive/
+/.playwright-cli/
+/output/
+/outputs/
+/tmp/
+.DS_Store

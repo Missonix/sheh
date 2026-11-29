@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {Kernel} from '../src/kernel.ts';
+import {migrateNarrative} from '../src/narrative-runtime.ts';
+import {appendNovel} from '../src/narrative-store.ts';
+import {commitRestAction} from '../src/sleep-state.ts';
+import {commitPhoneAttention} from '../src/focus-state.ts';
+import {dependentThoughtStatus} from '../src/conversation.ts';
+import {ensureOnlineBrowsing,queueOnlineBrowsing,onlineBrowsingAudit,planBrowsing,annotateTopicRevisits,recordOnlineBrowse} from '../src/online-browsing.ts';
+import {prepareCharacterPrompt,validateCharacterModelTurn} from '../src/character-narrative.ts';
+import type {ToolResult} from '../src/tools.ts';
+const MIN=60000,NOW=Date.parse('2026-10-31T04:00:00Z');
+async function fixture(t:any){const root=mkdtempSync(join(tmpdir(),'online-browsing-'));let kernel=new Kernel(root);await kernel.init({id:'reader',personaPath:resolve('characters/linche.json'),provider:'demo',clock:'test'});let s=kernel.store('reader');s.set('config',{...s.config,provider:'openclaw',clock:'real'});migrateNarrative(s,NOW);t.after(()=>{kernel.close();rmSync(root,{recursive:true,force:true});});return {root,kernel,get store(){return s;},restart(){kernel.close();kernel=new Kernel(root);s=kernel.store('reader');}};}
+test('durable browsing opportunities are independent thoughts, not network calls or outgoing messages',async t=>{
+ const f=await fixture(t),s=f.store;ensureOnlineBrowsing(s,NOW);assert.equal(queueOnlineBrowsing(s,NOW),undefined);
+ const id=queueOnlineBrowsing(s,NOW+5*MIN)!;assert.ok(id);assert.equal(s.messages().length,0);assert.equal(s.db.prepare('SELECT count(*) n FROM actions').get()!.n,0);
+ const row=s.db.prepare('SELECT body,created_at FROM events WHERE id=?').get(id)!;
+ assert.equal(onlineBrowsingAudit(s)!.opportunity!.motiveVisible,null,'an unprocessed opportunity is not an observed motive');
+ assert.equal(dependentThoughtStatus(s,{id,kind:'wake',createdAt:Number(row.created_at),body:JSON.parse(String(row.body))},NOW+5*MIN),'independent');
+ f.restart();ensureOnlineBrowsing(f.store,NOW+6*MIN);queueOnlineBrowsing(f.store,NOW+6*MIN);
+ assert.equal(f.store.db.prepare("SELECT count(*) n FROM events WHERE json_extract(body,'$.browsingReview') IS NOT NULL").get()!.n,1);
+ f.store.db.prepare("UPDATE events SET status='done' WHERE id=?").run(id);
+ assert.ok(queueOnlineBrowsing(f.store,NOW+96*MIN));
+});
+test('sleep, phone focus, pauses and changed context defer or retire browsing without replaying missed intervals',async t=>{
+ const f=await fixture(t),s=f.store;ensureOnlineBrowsing(s,NOW);
+ commitPhoneAttention(s,{mode:'focused',activity:'看书',minutes:20},NOW,'focus');assert.equal(queueOnlineBrowsing(s,NOW+10*MIN),undefined);
+ commitRestAction(s,{kind:'rest',action:'sleep',durationMinutes:120,reason:'困了'},'rest','run',NOW+20*MIN);
+ assert.equal(queueOnlineBrowsing(s,NOW+60*MIN),undefined);
+ assert.ok(queueOnlineBrowsing(s,NOW+150*MIN));
+ assert.equal(s.db.prepare("SELECT count(*) n FROM events WHERE json_extract(body,'$.browsingReview') IS NOT NULL").get()!.n,1);
+ assert.equal(planBrowsing(s,{minutes:'pause'},NOW+151*MIN,'pause-plan').status,'succeeded');assert.equal(onlineBrowsingAudit(s)!.enabled,false);
+ assert.equal(queueOnlineBrowsing(s,NOW+500*MIN),undefined);
+ planBrowsing(s,{minutes:'60'},NOW+501*MIN,'resume-plan');const before=onlineBrowsingAudit(s)!.nextAt;
+ planBrowsing(s,{minutes:'60'},NOW+502*MIN,'resume-plan');assert.equal(onlineBrowsingAudit(s)!.nextAt,before,'retry must not move its timer');
+ s.set('context_cutoff',10);assert.equal(queueOnlineBrowsing(s,NOW+562*MIN),undefined);ensureOnlineBrowsing(s,NOW+562*MIN);
+ assert.equal(onlineBrowsingAudit(s)!.lastSuccessAt,undefined);
+});
+test('a headline is previously seen only after actual perception, with source and context restrictions',async t=>{
+ const f=await fixture(t),s=f.store;const result:ToolResult={status:'succeeded',output:{source:'bilibili',query:'',items:[{title:'测试电影',url:'https://www.bilibili.com/video/BV1xx411c7mD/',description:'简介'}]}};
+ const event=s.enqueue('tool_result',{tool:'browse_topics',status:'succeeded',output:result.output},'actual-read',NOW).eventId;
+ s.db.prepare("UPDATE events SET status='unperceived' WHERE id=?").run(event);
+ assert.equal((annotateTopicRevisits(s,result,NOW+1).output.items as any[])[0].seenBefore,false);
+ s.db.prepare("UPDATE events SET status='done' WHERE id=?").run(event);
+ appendNovel(s,{id:'read-topics',at:NOW+1,sourceEventId:event,kind:'tool_result',author:'runtime',text:'读到榜单',knownBy:['character'],sourceIds:[event],details:{tool:'browse_topics',status:'succeeded',output:result.output}});
+ assert.equal((annotateTopicRevisits(s,result,NOW+2).output.items as any[])[0].seenBefore,true);
+ s.set('narrative_context_cutoff',999);assert.equal((annotateTopicRevisits(s,result,NOW+3).output.items as any[])[0].seenBefore,false);
+});
+test('a real Kernel turn can select a browsing tool and persist a rhythm choice without leaking timer IDs',async t=>{
+ const f=await fixture(t),s=f.store;let now=NOW;f.kernel.now=()=>now;ensureOnlineBrowsing(s,NOW);
+ s.db.prepare("UPDATE events SET status='done' WHERE status='pending'").run();s.set('next_narrative_at',NOW+1000*MIN);s.set('next_wake_at',NOW+1000*MIN);
+ let calls=0;f.kernel.narrativeProviders.set('reader',{narrate:async()=>{throw Error('unexpected narrator');},perceive:async()=>{throw Error('unexpected perception');},decideCharacter:async ctx=>{
+  calls++;const p=prepareCharacterPrompt(ctx);assert.match(p.prompt,/browse_topics/);assert.match(p.prompt,/热度/);assert.ok(!p.prompt.includes('browsingReview'));
+  assert.match(p.input.trigger.body.reason,/上网/,'the actual opportunity must survive projection, not just tool documentation');
+  assert.match(p.input.trigger.body.reason,/自己感兴趣/);
+  assert.match(p.prompt,/想到可以上网看看/,'the final rendered input carries the browsing motive');
+  return validateCharacterModelTurn({psychology:{text:'过一会儿想看看新的内容'},speech:[],actions:[{kind:'tool',tool:'plan_browsing',args:{minutes:'120'}}],nextWakeMinutes:120},ctx);
+ }});
+ now+=6*MIN;await f.kernel.tickInstance('reader');assert.equal(calls,1);
+ assert.equal(s.db.prepare("SELECT error FROM runs WHERE status='failed' LIMIT 1").get(),undefined);
+ await f.kernel.processAction(s,now);
+ assert.equal(onlineBrowsingAudit(s)!.intervalMinutes,120);assert.equal(s.messages().length,0);
+ assert.equal(onlineBrowsingAudit(s)!.opportunity!.motiveVisible,true);
+ assert.deepEqual(onlineBrowsingAudit(s)!.opportunity!.requestedTools,['plan_browsing']);
+ assert.equal(onlineBrowsingAudit(s)!.lastSuccessAt,undefined,'considering browsing and adjusting its rhythm is not reading');
+ s.db.prepare("UPDATE memory_contexts SET input=json_set(input,'$.trigger.body.reason','停下片刻，留意自己的想法与已经知道的事情。')").run();
+ assert.equal(onlineBrowsingAudit(s)!.opportunity!.motiveVisible,false,'legacy lost motives remain visible as historical diagnostic evidence');
+ recordOnlineBrowse(s,'browse_topics',{status:'failed',output:{error:'热点来源返回 HTTP 403'}},now,'failed-read');assert.equal(onlineBrowsingAudit(s)!.lastSuccessAt,undefined);
+ recordOnlineBrowse(s,'browse_topics',{status:'succeeded',output:{source:'baidu'}},now+1,'read');assert.equal(onlineBrowsingAudit(s)!.lastSuccessAt,now+1);
+});
