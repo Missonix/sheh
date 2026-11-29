@@ -20,3 +20,14 @@ coverage/
 /tmp/
 /docs/*-verification.json
 /docs/claude-session.json
+
+# Local credentials and encrypted backups
+*.env
+*.key
+*.pem
+*.p12
+*.pfx
+credentials.json
+secrets.json
+*.age
+age-identity.txt
